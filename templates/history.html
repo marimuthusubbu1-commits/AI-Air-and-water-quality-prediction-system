@@ -1,0 +1,289 @@
+{% extends 'base.html' %}
+
+{% block title %}Historical Records | AI Environmental System{% endblock %}
+{% block header_title %}Global Historical Environmental Records & Telemetry Logs{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <!-- Nav Tabs -->
+  <ul class="nav nav-pills mb-4 gap-2" id="historyTab" role="tablist">
+    <li class="nav-item" role="presentation">
+      <a href="{{ url_for('history', tab='air') }}" class="btn {% if active_tab == 'air' %}btn-eco-primary{% else %}btn-outline-custom{% endif %}">
+        <i class="fa-solid fa-wind me-1"></i> Air Quality Logs ({{ total_count if active_tab == 'air' else '' }})
+      </a>
+    </li>
+    <li class="nav-item" role="presentation">
+      <a href="{{ url_for('history', tab='water') }}" class="btn {% if active_tab == 'water' %}btn-ocean-primary{% else %}btn-outline-custom{% endif %}">
+        <i class="fa-solid fa-droplet me-1"></i> Water Quality Logs ({{ total_count if active_tab == 'water' else '' }})
+      </a>
+    </li>
+  </ul>
+
+  <!-- Filter & Search Card -->
+  <div class="glass-card mb-4">
+    <div class="card-body-custom py-3">
+      <form method="GET" action="{{ url_for('history') }}" class="row g-3 align-items-end">
+        <input type="hidden" name="tab" value="{{ active_tab }}">
+        
+        <!-- Search Keyword -->
+        <div class="col-md-3">
+          <label class="form-label-custom">Search</label>
+          <input type="text" class="form-control form-control-custom" name="search" value="{{ search }}" placeholder="Filter city, country, or ID...">
+        </div>
+
+        <!-- Category Dropdown Filter -->
+        <div class="col-md-3">
+          <label class="form-label-custom">Category</label>
+          <select class="form-select form-select-custom" name="category">
+            <option value="">All Categories</option>
+            {% if active_tab == 'air' %}
+              {% for cat in ["Good", "Moderate", "Unhealthy for Sensitive Groups", "Unhealthy", "Very Unhealthy", "Hazardous"] %}
+                <option value="{{ cat }}" {% if category == cat %}selected{% endif %}>{{ cat }}</option>
+              {% endfor %}
+            {% else %}
+              {% for cat in ["Excellent", "Good", "Poor", "Very Poor", "Unsuitable for Drinking"] %}
+                <option value="{{ cat }}" {% if category == cat %}selected{% endif %}>{{ cat }}</option>
+              {% endfor %}
+            {% endif %}
+          </select>
+        </div>
+
+        <!-- Start Date -->
+        <div class="col-md-2 col-sm-6">
+          <label class="form-label-custom">Start Date</label>
+          <input type="date" class="form-control form-control-custom" name="start_date" value="{{ start_date }}">
+        </div>
+
+        <!-- End Date -->
+        <div class="col-md-2 col-sm-6">
+          <label class="form-label-custom">End Date</label>
+          <input type="date" class="form-control form-control-custom" name="end_date" value="{{ end_date }}">
+        </div>
+
+        <!-- Submit & Reset -->
+        <div class="col-md-2 d-flex gap-2">
+          <button type="submit" class="btn btn-sm btn-outline-custom w-100 py-2">
+            <i class="fa-solid fa-filter me-1"></i> Filter
+          </button>
+          <a href="{{ url_for('history', tab=active_tab) }}" class="btn btn-sm btn-outline-custom py-2" title="Reset Filters">
+            <i class="fa-solid fa-arrow-rotate-right"></i>
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Records Table Card -->
+  <div class="glass-card">
+    <div class="card-header-custom">
+      <h6 class="card-title-custom">
+        <i class="fa-solid fa-list-check {% if active_tab == 'air' %}text-success{% else %}text-info{% endif %}"></i>
+        {{ "Air Quality Global History" if active_tab == 'air' else "Water Quality Global History" }}
+      </h6>
+      <span class="text-dim" style="font-size: 0.8rem;">
+        Showing {{ records|length }} of {{ total_count }} total entries
+      </span>
+    </div>
+
+    <div class="card-body-custom p-0">
+      <div class="table-custom-wrapper">
+        {% if active_tab == 'air' %}
+          <!-- AIR QUALITY TABLE -->
+          <table class="table-custom">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Timestamp</th>
+                <th>Location</th>
+                <th>PM2.5</th>
+                <th>PM10</th>
+                <th>CO</th>
+                <th>NO2</th>
+                <th>SO2</th>
+                <th>O3</th>
+                <th>AQI Score</th>
+                <th>Category</th>
+                <th>ML Prediction</th>
+                <th>Data Source</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in records %}
+                <tr>
+                  <td class="text-dim">#{{ row.id }}</td>
+                  <td>{{ row.timestamp }}</td>
+                  <td>
+                    <span class="badge bg-dark border border-secondary" style="color: #FACC15;">
+                      <i class="fa-solid fa-location-dot text-danger me-1" style="font-size: 0.7rem;"></i>{{ row.location }}
+                      {% if row.country %}<small style="color: #AFC0D0;">({{ row.country }})</small>{% endif %}
+                    </span>
+                  </td>
+                  <td>{{ "%.1f"|format(row.pm25) }}</td>
+                  <td>{{ "%.1f"|format(row.pm10) }}</td>
+                  <td>{{ "%.2f"|format(row.co) }}</td>
+                  <td>{{ "%.1f"|format(row.no2) }}</td>
+                  <td>{{ "%.1f"|format(row.so2) }}</td>
+                  <td>{{ "%.1f"|format(row.o3) }}</td>
+                  <td class="fw-bold fs-6 text-white">{{ row.aqi }}</td>
+                  <td>
+                    {% if row.category == 'Good' %}
+                      <span class="badge-cat badge-good">{{ row.category }}</span>
+                    {% elif row.category == 'Moderate' %}
+                      <span class="badge-cat badge-moderate">{{ row.category }}</span>
+                    {% elif row.category == 'Unhealthy for Sensitive Groups' %}
+                      <span class="badge-cat badge-sensitive">{{ row.category }}</span>
+                    {% elif row.category == 'Unhealthy' %}
+                      <span class="badge-cat badge-unhealthy">{{ row.category }}</span>
+                    {% elif row.category == 'Very Unhealthy' %}
+                      <span class="badge-cat badge-very-unhealthy">{{ row.category }}</span>
+                    {% else %}
+                      <span class="badge-cat badge-hazardous">{{ row.category }}</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-info fw-semibold">{{ row.prediction }}</td>
+                  <td>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.68rem;" title="{{ row.data_source }}">
+                      <i class="fa-solid fa-satellite-dish me-1"></i> {{ row.data_type if row.data_type else 'Modelled Telemetry' }}
+                    </span>
+                  </td>
+                  <td class="text-end">
+                    <form action="{{ url_for('delete_record_route', record_type='air', record_id=row.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this air quality record?');" style="display: inline;">
+                      <button type="submit" class="btn btn-sm btn-outline-danger border-0 p-1" title="Delete Record">
+                        <i class="fa-solid fa-trash-can"></i>
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              {% else %}
+                <tr>
+                  <td colspan="14" class="text-center py-4 text-muted">
+                    <i class="fa-solid fa-inbox fa-2x mb-2 d-block text-dim"></i>
+                    No air quality records found matching the specified filters.
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <!-- WATER QUALITY TABLE -->
+          <table class="table-custom">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Timestamp</th>
+                <th>Location</th>
+                <th>pH</th>
+                <th>DO</th>
+                <th>BOD</th>
+                <th>COD</th>
+                <th>TDS</th>
+                <th>Turbidity</th>
+                <th>WQI Score</th>
+                <th>Category</th>
+                <th>ML Prediction</th>
+                <th>Type / Source</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in records %}
+                <tr>
+                  <td class="text-dim">#{{ row.id }}</td>
+                  <td>{{ row.timestamp }}</td>
+                  <td>
+                    <span class="badge bg-dark border border-secondary" style="color: #FACC15;">
+                      <i class="fa-solid fa-location-dot text-info me-1" style="font-size: 0.7rem;"></i>{{ row.location }}
+                      {% if row.country %}<small style="color: #AFC0D0;">({{ row.country }})</small>{% endif %}
+                    </span>
+                  </td>
+                  <td>{{ "%.2f"|format(row.ph) }}</td>
+                  <td>{{ "%.1f"|format(row.do) }}</td>
+                  <td>{{ "%.1f"|format(row.bod) }}</td>
+                  <td>{{ "%.1f"|format(row.cod) }}</td>
+                  <td>{{ "%.0f"|format(row.tds) }}</td>
+                  <td>{{ "%.1f"|format(row.turbidity) }}</td>
+                  <td class="fw-bold fs-6 text-white">{{ row.wqi }}</td>
+                  <td>
+                    {% if row.category == 'Excellent' %}
+                      <span class="badge-cat badge-excellent">{{ row.category }}</span>
+                    {% elif row.category == 'Good' %}
+                      <span class="badge-cat badge-good">{{ row.category }}</span>
+                    {% elif row.category == 'Poor' %}
+                      <span class="badge-cat badge-poor">{{ row.category }}</span>
+                    {% elif row.category == 'Very Poor' %}
+                      <span class="badge-cat badge-very-poor">{{ row.category }}</span>
+                    {% else %}
+                      <span class="badge-cat badge-unsuitable">{{ row.category }}</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-info fw-semibold">{{ row.prediction }}</td>
+                  <td>
+                    {% if row.data_type in ['Verified Historical Station', 'Historical'] %}
+                      <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 0.68rem;" title="{{ row.data_source }}">
+                        <i class="fa-solid fa-building-columns me-1"></i> Verified Station
+                      </span>
+                    {% elif row.data_type == 'Manual Entry' %}
+                      <span class="badge bg-info-subtle text-info border border-info-subtle" style="font-size: 0.68rem;" title="{{ row.data_source }}">
+                        <i class="fa-solid fa-pen me-1"></i> Manual Entry
+                      </span>
+                    {% else %}
+                      <span class="badge bg-secondary text-light border border-secondary" style="font-size: 0.68rem;" title="{{ row.data_source }}">
+                        <i class="fa-solid fa-database me-1"></i> {{ row.data_type or 'Observation' }}
+                      </span>
+                    {% endif %}
+                  </td>
+                  <td class="text-end">
+                    <form action="{{ url_for('delete_record_route', record_type='water', record_id=row.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this water quality record?');" style="display: inline;">
+                      <button type="submit" class="btn btn-sm btn-outline-danger border-0 p-1" title="Delete Record">
+                        <i class="fa-solid fa-trash-can"></i>
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              {% else %}
+                <tr>
+                  <td colspan="14" class="text-center py-4 text-muted">
+                    <i class="fa-solid fa-inbox fa-2x mb-2 d-block text-dim"></i>
+                    No water quality records found matching the specified filters.
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Pagination Controls -->
+    {% if total_pages > 1 %}
+      <div class="card-footer-custom d-flex justify-content-between align-items-center py-3">
+        <span class="text-dim" style="font-size: 0.8rem;">
+          Page {{ page }} of {{ total_pages }}
+        </span>
+        <ul class="pagination pagination-sm mb-0 gap-1">
+          <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('history', tab=active_tab, page=page-1, search=search, category=category, location=location, start_date=start_date, end_date=end_date) }}">
+              <i class="fa-solid fa-chevron-left"></i>
+            </a>
+          </li>
+          {% for p in range(1, total_pages + 1) %}
+            {% if p == page or (p >= page - 2 and p <= page + 2) %}
+              <li class="page-item {% if p == page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('history', tab=active_tab, page=p, search=search, category=category, location=location, start_date=start_date, end_date=end_date) }}">
+                  {{ p }}
+                </a>
+              </li>
+            {% endif %}
+          {% endfor %}
+          <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('history', tab=active_tab, page=page+1, search=search, category=category, location=location, start_date=start_date, end_date=end_date) }}">
+              <i class="fa-solid fa-chevron-right"></i>
+            </a>
+          </li>
+        </ul>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

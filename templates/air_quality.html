@@ -1,0 +1,278 @@
+{% extends 'base.html' %}
+
+{% block title %}Air Quality Analysis | AI Environmental System{% endblock %}
+{% block header_title %}Air Quality Monitoring & Machine Learning Prediction{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="row g-4">
+    <!-- Left Column: Input Form -->
+    <div class="col-lg-6">
+      <div class="glass-card glow-green">
+        <div class="card-header-custom">
+          <h5 class="card-title-custom">
+            <i class="fa-solid fa-wind text-success"></i>
+            Pollutant Parameters Input
+          </h5>
+          <span class="badge bg-success-subtle text-success">Form Validation Active</span>
+        </div>
+        <div class="card-body-custom">
+          <!-- Quick Preset Buttons for Examiner/Demonstration -->
+          <div class="mb-3">
+            <label class="form-label-custom mb-1">
+              <span>Quick Test Presets (One-Click Fill)</span>
+            </label>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-sm btn-outline-custom" onclick="fillAirPreset('good')">
+                <i class="fa-solid fa-seedling text-success me-1"></i> Clean Air
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-custom" onclick="fillAirPreset('moderate')">
+                <i class="fa-solid fa-smog text-warning me-1"></i> Moderate City
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-custom" onclick="fillAirPreset('unhealthy')">
+                <i class="fa-solid fa-triangle-exclamation text-danger me-1"></i> Heavy Smog
+              </button>
+            </div>
+          </div>
+
+          <form action="{{ url_for('air_quality') }}" method="POST" id="airForm">
+            <div class="row g-3">
+              <!-- PM2.5 -->
+              <div class="col-md-6">
+                <label for="pm25" class="form-label-custom">
+                  <span>PM2.5 (Fine Particles)</span>
+                  <span class="unit-tag">&micro;g/m&sup3;</span>
+                </label>
+                <input type="number" step="any" min="0" max="1000" class="form-control form-control-custom" id="pm25" name="pm25" 
+                       value="{{ request.form.get('pm25', result.params.pm25 if result else '') }}" placeholder="e.g. 15.4" required>
+                <small class="text-dim" style="font-size: 0.75rem;">Standard Good limit: &le; 12.0</small>
+              </div>
+
+              <!-- PM10 -->
+              <div class="col-md-6">
+                <label for="pm10" class="form-label-custom">
+                  <span>PM10 (Coarse Dust)</span>
+                  <span class="unit-tag">&micro;g/m&sup3;</span>
+                </label>
+                <input type="number" step="any" min="0" max="1000" class="form-control form-control-custom" id="pm10" name="pm10" 
+                       value="{{ request.form.get('pm10', result.params.pm10 if result else '') }}" placeholder="e.g. 45.0" required>
+                <small class="text-dim" style="font-size: 0.75rem;">Standard Good limit: &le; 54.0</small>
+              </div>
+
+              <!-- CO -->
+              <div class="col-md-6">
+                <label for="co" class="form-label-custom">
+                  <span>Carbon Monoxide (CO)</span>
+                  <span class="unit-tag">mg/m&sup3;</span>
+                </label>
+                <input type="number" step="any" min="0" max="100" class="form-control form-control-custom" id="co" name="co" 
+                       value="{{ request.form.get('co', result.params.co if result else '') }}" placeholder="e.g. 2.5" required>
+                <small class="text-dim" style="font-size: 0.75rem;">Standard Good limit: &le; 4.4</small>
+              </div>
+
+              <!-- NO2 -->
+              <div class="col-md-6">
+                <label for="no2" class="form-label-custom">
+                  <span>Nitrogen Dioxide (NO2)</span>
+                  <span class="unit-tag">&micro;g/m&sup3;</span>
+                </label>
+                <input type="number" step="any" min="0" max="3000" class="form-control form-control-custom" id="no2" name="no2" 
+                       value="{{ request.form.get('no2', result.params.no2 if result else '') }}" placeholder="e.g. 35.0" required>
+                <small class="text-dim" style="font-size: 0.75rem;">Standard Good limit: &le; 53.0</small>
+              </div>
+
+              <!-- SO2 -->
+              <div class="col-md-6">
+                <label for="so2" class="form-label-custom">
+                  <span>Sulfur Dioxide (SO2)</span>
+                  <span class="unit-tag">&micro;g/m&sup3;</span>
+                </label>
+                <input type="number" step="any" min="0" max="2000" class="form-control form-control-custom" id="so2" name="so2" 
+                       value="{{ request.form.get('so2', result.params.so2 if result else '') }}" placeholder="e.g. 18.0" required>
+                <small class="text-dim" style="font-size: 0.75rem;">Standard Good limit: &le; 35.0</small>
+              </div>
+
+              <!-- O3 -->
+              <div class="col-md-6">
+                <label for="o3" class="form-label-custom">
+                  <span>Ozone (O3)</span>
+                  <span class="unit-tag">&micro;g/m&sup3;</span>
+                </label>
+                <input type="number" step="any" min="0" max="1000" class="form-control form-control-custom" id="o3" name="o3" 
+                       value="{{ request.form.get('o3', result.params.o3 if result else '') }}" placeholder="e.g. 30.0" required>
+                <small class="text-dim" style="font-size: 0.75rem;">Standard Good limit: &le; 54.0</small>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center" style="border-color: var(--border-color) !important;">
+              <button type="reset" class="btn btn-outline-custom">
+                <i class="fa-solid fa-rotate-left me-1"></i> Reset
+              </button>
+              <button type="submit" class="btn btn-eco-primary">
+                <i class="fa-solid fa-calculator me-1"></i> Calculate & Predict AQI
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Visual Result Card -->
+    <div class="col-lg-6">
+      {% if result %}
+        <div class="glass-card glow-green">
+          <div class="card-header-custom">
+            <h5 class="card-title-custom">
+              <i class="fa-solid fa-square-poll-vertical text-success"></i>
+              Air Quality Assessment Result
+            </h5>
+            <span class="badge bg-success-subtle text-success">Saved to Database #{{ record_id }}</span>
+          </div>
+          <div class="card-body-custom">
+            <!-- Warning/Alert Message -->
+            {% if result.alert.is_alert %}
+              <div class="alert-card-custom alert-{{ result.alert.level }}-custom">
+                <div class="fs-3"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <div>
+                  <h6 class="fw-bold mb-1">{{ result.alert.title }}</h6>
+                  <p class="mb-0" style="font-size: 0.85rem;">{{ result.alert.message }}</p>
+                </div>
+              </div>
+            {% else %}
+              <div class="alert-card-custom alert-success-custom">
+                <div class="fs-3"><i class="fa-solid fa-shield-heart"></i></div>
+                <div>
+                  <h6 class="fw-bold mb-1">Air Quality Acceptable</h6>
+                  <p class="mb-0" style="font-size: 0.85rem;">{{ result.alert.message }}</p>
+                </div>
+              </div>
+            {% endif %}
+
+            <!-- Score & Dual Assessment Grid -->
+            <div class="row g-3 mb-4">
+              <div class="col-sm-6">
+                <div class="score-display-box" style="border-color: {{ result.color }} !important;">
+                  <div class="score-num" style="background: none; -webkit-text-fill-color: {{ result.color }};">
+                    {{ result.aqi }}
+                  </div>
+                  <div class="score-label">Calculated AQI Score</div>
+                  <div class="mt-2">
+                    <span class="badge-cat" style="background: rgba(255,255,255,0.08); color: {{ result.color }}; border: 1px solid {{ result.color }};">
+                      <i class="fa-solid fa-tag"></i> {{ result.category }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-sm-6">
+                <div class="h-100 p-3 rounded d-flex flex-column justify-content-between" style="background: rgba(11,19,32,0.6); border: 1px solid var(--border-color);">
+                  <div>
+                    <span class="text-dim text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.05em;">AI Machine Learning Model</span>
+                    <h5 class="text-white fw-bold mt-1 mb-2">Random Forest Classifier</h5>
+                    <div class="mb-2">
+                      <span class="text-muted" style="font-size: 0.82rem;">Predicted Category:</span>
+                      <div class="text-info fw-bold fs-6">{{ ml_prediction.prediction }}</div>
+                    </div>
+                    <div>
+                      <span class="text-muted" style="font-size: 0.82rem;">Prediction Confidence:</span>
+                      {% if ml_prediction and ml_prediction.confidence is not none and 0 <= ml_prediction.confidence <= 100 %}
+                        <div class="text-light fw-bold">{{ ml_prediction.confidence }}%</div>
+                      {% else %}
+                        <div class="text-dim">Not available</div>
+                      {% endif %}
+                    </div>
+                  </div>
+
+                  <div class="pt-2 border-top mt-2" style="border-color: var(--border-color) !important;">
+                    <span class="text-dim" style="font-size: 0.75rem;">Dominant Pollutant:</span>
+                    <div class="text-warning fw-semibold" style="font-size: 0.85rem;">{{ result.dominant_pollutant }}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Health Recommendation -->
+            <div class="p-3 rounded mb-4" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color);">
+              <h6 class="text-white fw-bold mb-1" style="font-size: 0.9rem;">
+                <i class="fa-solid fa-heart-pulse text-danger me-2"></i> Health Recommendation
+              </h6>
+              <p class="text-muted mb-0" style="font-size: 0.85rem; line-height: 1.5;">
+                {{ result.recommendation }}
+              </p>
+            </div>
+
+            <!-- Sub-Indices Progress Bars -->
+            <h6 class="text-muted text-uppercase mb-2" style="font-size: 0.78rem; letter-spacing: 0.05em;">
+              Pollutant Sub-Index Breakdown
+            </h6>
+            <div class="d-flex flex-column gap-2">
+              {% for pol, s_val in result.sub_indices.items() %}
+                <div>
+                  <div class="d-flex justify-content-between text-white mb-1" style="font-size: 0.8rem;">
+                    <span>{{ pol|upper }} Sub-Index</span>
+                    <span class="fw-bold">{{ s_val }}</span>
+                  </div>
+                  <div class="progress" style="height: 6px; background: rgba(255,255,255,0.06);">
+                    <div class="progress-bar {% if s_val > 150 %}bg-danger{% elif s_val > 100 %}bg-warning{% elif s_val > 50 %}bg-info{% else %}bg-success{% endif %}" 
+                         role="progressbar" style="width: {{ [s_val / 3, 100]|min }}%;"></div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+
+          </div>
+        </div>
+      {% else %}
+        <!-- Placeholder / Information Card -->
+        <div class="glass-card h-100 d-flex flex-column justify-content-center align-items-center text-center p-5">
+          <div class="portal-icon portal-air-icon mb-3" style="width: 80px; height: 80px; font-size: 2.2rem;">
+            <i class="fa-solid fa-wind"></i>
+          </div>
+          <h4 class="fw-bold text-white mb-2">Awaiting Input Parameters</h4>
+          <p class="text-muted" style="max-width: 380px; font-size: 0.9rem;">
+            Enter pollutant concentrations in the form on the left or use a quick preset to calculate the AQI and trigger AI classification.
+          </p>
+          <div class="p-3 rounded text-start w-100 mt-3" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color);">
+            <div class="text-dim text-uppercase mb-2" style="font-size: 0.72rem; letter-spacing: 0.05em;">AQI Index Scale Reference</div>
+            <div class="d-flex flex-wrap gap-1">
+              <span class="badge-cat badge-good">0-50 Good</span>
+              <span class="badge-cat badge-moderate">51-100 Moderate</span>
+              <span class="badge-cat badge-sensitive">101-150 Sensitive</span>
+              <span class="badge-cat badge-unhealthy">151-200 Unhealthy</span>
+              <span class="badge-cat badge-very-unhealthy">201-300 Very Unhealthy</span>
+              <span class="badge-cat badge-hazardous">301+ Hazardous</span>
+            </div>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+  function fillAirPreset(type) {
+    if (type === 'good') {
+      document.getElementById('pm25').value = '8.5';
+      document.getElementById('pm10').value = '22.0';
+      document.getElementById('co').value = '1.2';
+      document.getElementById('no2').value = '18.0';
+      document.getElementById('so2').value = '10.0';
+      document.getElementById('o3').value = '25.0';
+    } else if (type === 'moderate') {
+      document.getElementById('pm25').value = '28.0';
+      document.getElementById('pm10').value = '75.0';
+      document.getElementById('co').value = '6.2';
+      document.getElementById('no2').value = '60.0';
+      document.getElementById('so2').value = '45.0';
+      document.getElementById('o3').value = '55.0';
+    } else if (type === 'unhealthy') {
+      document.getElementById('pm25').value = '120.0';
+      document.getElementById('pm10').value = '280.0';
+      document.getElementById('co').value = '14.0';
+      document.getElementById('no2').value = '380.0';
+      document.getElementById('so2').value = '220.0';
+      document.getElementById('o3').value = '95.0';
+    }
+  }
+</script>
+{% endblock %}

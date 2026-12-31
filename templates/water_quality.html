@@ -1,0 +1,287 @@
+{% extends 'base.html' %}
+
+{% block title %}Water Quality Analysis | AI Environmental System{% endblock %}
+{% block header_title %}Water Quality Index & Machine Learning Prediction{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="row g-4">
+    <!-- Left Column: Input Form -->
+    <div class="col-lg-6">
+      <div class="glass-card glow-blue">
+        <div class="card-header-custom">
+          <h5 class="card-title-custom">
+            <i class="fa-solid fa-droplet text-info"></i>
+            Water Quality Parameters Input
+          </h5>
+          <span class="badge bg-info-subtle text-info">Weighted WQI Active</span>
+        </div>
+        <div class="card-body-custom">
+          <!-- Quick Preset Buttons -->
+          <div class="mb-3">
+            <label class="form-label-custom mb-1">
+              <span>Quick Test Presets (One-Click Fill)</span>
+            </label>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-sm btn-outline-custom" onclick="fillWaterPreset('pristine')">
+                <i class="fa-solid fa-gem text-info me-1"></i> Pristine Spring
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-custom" onclick="fillWaterPreset('tap')">
+                <i class="fa-solid fa-faucet text-success me-1"></i> Treated Tap Water
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-custom" onclick="fillWaterPreset('polluted')">
+                <i class="fa-solid fa-biohazard text-danger me-1"></i> Contaminated Runoff
+              </button>
+            </div>
+          </div>
+
+          <form action="{{ url_for('water_quality') }}" method="POST" id="waterForm">
+            <div class="row g-3">
+              <!-- pH -->
+              <div class="col-md-6">
+                <label for="ph" class="form-label-custom">
+                  <span>pH Level (Acidity / Alkalinity)</span>
+                  <span class="unit-tag">Scale 0 - 14</span>
+                </label>
+                <input type="number" step="any" min="0" max="14" class="form-control form-control-custom" id="ph" name="ph" 
+                       value="{{ request.form.get('ph', result.params.ph if result else '') }}" placeholder="e.g. 7.2" required>
+                <small class="text-dim" style="font-size: 0.75rem;">Permissible drinking: 6.5 - 8.5 (Ideal: 7.0)</small>
+              </div>
+
+              <!-- DO -->
+              <div class="col-md-6">
+                <label for="do" class="form-label-custom">
+                  <span>Dissolved Oxygen (DO)</span>
+                  <span class="unit-tag">mg/L</span>
+                </label>
+                <input type="number" step="any" min="0" max="25" class="form-control form-control-custom" id="do" name="do" 
+                       value="{{ request.form.get('do', result.params.do if result else '') }}" placeholder="e.g. 8.4" required>
+                <small class="text-dim" style="font-size: 0.75rem;">Permissible minimum: &ge; 5.0 mg/L</small>
+              </div>
+
+              <!-- BOD -->
+              <div class="col-md-6">
+                <label for="bod" class="form-label-custom">
+                  <span>Biological Oxygen Demand (BOD)</span>
+                  <span class="unit-tag">mg/L</span>
+                </label>
+                <input type="number" step="any" min="0" max="100" class="form-control form-control-custom" id="bod" name="bod" 
+                       value="{{ request.form.get('bod', result.params.bod if result else '') }}" placeholder="e.g. 1.5" required>
+                <small class="text-dim" style="font-size: 0.75rem;">Permissible drinking: &le; 5.0 mg/L</small>
+              </div>
+
+              <!-- COD -->
+              <div class="col-md-6">
+                <label for="cod" class="form-label-custom">
+                  <span>Chemical Oxygen Demand (COD)</span>
+                  <span class="unit-tag">mg/L</span>
+                </label>
+                <input type="number" step="any" min="0" max="200" class="form-control form-control-custom" id="cod" name="cod" 
+                       value="{{ request.form.get('cod', result.params.cod if result else '') }}" placeholder="e.g. 3.2" required>
+                <small class="text-dim" style="font-size: 0.75rem;">Permissible limit: &le; 10.0 mg/L</small>
+              </div>
+
+              <!-- TDS -->
+              <div class="col-md-6">
+                <label for="tds" class="form-label-custom">
+                  <span>Total Dissolved Solids (TDS)</span>
+                  <span class="unit-tag">mg/L (ppm)</span>
+                </label>
+                <input type="number" step="any" min="0" max="5000" class="form-control form-control-custom" id="tds" name="tds" 
+                       value="{{ request.form.get('tds', result.params.tds if result else '') }}" placeholder="e.g. 180.0" required>
+                <small class="text-dim" style="font-size: 0.75rem;">Desirable drinking: &le; 500.0 mg/L</small>
+              </div>
+
+              <!-- Turbidity -->
+              <div class="col-md-6">
+                <label for="turbidity" class="form-label-custom">
+                  <span>Turbidity (Clarity)</span>
+                  <span class="unit-tag">NTU</span>
+                </label>
+                <input type="number" step="any" min="0" max="500" class="form-control form-control-custom" id="turbidity" name="turbidity" 
+                       value="{{ request.form.get('turbidity', result.params.turbidity if result else '') }}" placeholder="e.g. 1.2" required>
+                <small class="text-dim" style="font-size: 0.75rem;">Permissible drinking: &le; 5.0 NTU</small>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center" style="border-color: var(--border-color) !important;">
+              <button type="reset" class="btn btn-outline-custom">
+                <i class="fa-solid fa-rotate-left me-1"></i> Reset
+              </button>
+              <button type="submit" class="btn btn-ocean-primary">
+                <i class="fa-solid fa-calculator me-1"></i> Calculate & Predict WQI
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Visual Result Card -->
+    <div class="col-lg-6">
+      {% if result %}
+        <div class="glass-card glow-blue">
+          <div class="card-header-custom">
+            <h5 class="card-title-custom">
+              <i class="fa-solid fa-glass-water-droplet text-info"></i>
+              Water Quality Assessment Result
+            </h5>
+            <span class="badge bg-info-subtle text-info">Saved to Database #{{ record_id }}</span>
+          </div>
+          <div class="card-body-custom">
+            <!-- Warning Alert Banner -->
+            {% if result.alert.is_alert %}
+              <div class="alert-card-custom alert-{{ result.alert.level }}-custom">
+                <div class="fs-3"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <div>
+                  <h6 class="fw-bold mb-1">{{ result.alert.title }}</h6>
+                  <p class="mb-0" style="font-size: 0.85rem;">{{ result.alert.message }}</p>
+                </div>
+              </div>
+            {% else %}
+              <div class="alert-card-custom alert-success-custom">
+                <div class="fs-3"><i class="fa-solid fa-circle-check"></i></div>
+                <div>
+                  <h6 class="fw-bold mb-1">Potable & Compliant</h6>
+                  <p class="mb-0" style="font-size: 0.85rem;">{{ result.alert.message }}</p>
+                </div>
+              </div>
+            {% endif %}
+
+            <!-- Score & Dual Assessment Grid -->
+            <div class="row g-3 mb-4">
+              <div class="col-sm-6">
+                <div class="score-display-box" style="border-color: {{ result.color }} !important;">
+                  <div class="score-num" style="background: none; -webkit-text-fill-color: {{ result.color }};">
+                    {{ result.wqi }}
+                  </div>
+                  <div class="score-label">Water Quality Index (WQI)</div>
+                  <div class="mt-2">
+                    <span class="badge-cat" style="background: rgba(255,255,255,0.08); color: {{ result.color }}; border: 1px solid {{ result.color }};">
+                      <i class="fa-solid fa-water"></i> {{ result.category }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-sm-6">
+                <div class="h-100 p-3 rounded d-flex flex-column justify-content-between" style="background: rgba(11,19,32,0.6); border: 1px solid var(--border-color);">
+                  <div>
+                    <span class="text-dim text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.05em;">AI Machine Learning Model</span>
+                    <h5 class="text-white fw-bold mt-1 mb-2">Random Forest Classifier</h5>
+                    <div class="mb-2">
+                      <span class="text-muted" style="font-size: 0.82rem;">Predicted Category:</span>
+                      <div class="text-info fw-bold fs-6">{{ ml_prediction.prediction }}</div>
+                    </div>
+                    <div>
+                      <span class="text-muted" style="font-size: 0.82rem;">Prediction Confidence:</span>
+                      {% if ml_prediction and ml_prediction.confidence is not none and 0 <= ml_prediction.confidence <= 100 %}
+                        <div class="text-light fw-bold">{{ ml_prediction.confidence }}%</div>
+                      {% else %}
+                        <div class="text-dim">Not available</div>
+                      {% endif %}
+                    </div>
+                  </div>
+
+                  <div class="pt-2 border-top mt-2" style="border-color: var(--border-color) !important;">
+                    <span class="text-dim" style="font-size: 0.75rem;">Index Scale:</span>
+                    <div class="text-light fw-semibold" style="font-size: 0.85rem;">Weighted Arithmetic Method</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Water Safety Recommendation -->
+            <div class="p-3 rounded mb-4" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color);">
+              <h6 class="text-white fw-bold mb-1" style="font-size: 0.9rem;">
+                <i class="fa-solid fa-faucet-drip text-info me-2"></i> Water Safety Recommendation
+              </h6>
+              <p class="text-muted mb-0" style="font-size: 0.85rem; line-height: 1.5;">
+                {{ result.recommendation }}
+              </p>
+            </div>
+
+            <!-- Sub-Indices Table Breakdown -->
+            <h6 class="text-muted text-uppercase mb-2" style="font-size: 0.78rem; letter-spacing: 0.05em;">
+              Weighted Parameter Contribution Breakdown
+            </h6>
+            <div class="table-custom-wrapper">
+              <table class="table-custom" style="font-size: 0.8rem;">
+                <thead>
+                  <tr>
+                    <th>Parameter</th>
+                    <th>Value</th>
+                    <th>Weight (Wi)</th>
+                    <th>Quality (qi)</th>
+                    <th>Weighted (Wi*qi)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for k, w in result.weights.items() %}
+                    <tr>
+                      <td class="fw-bold text-white">{{ k|upper }}</td>
+                      <td>{{ result.params[k] }}</td>
+                      <td>{{ w }}</td>
+                      <td>{{ result.quality_scores[k] }}</td>
+                      <td class="text-info fw-bold">{{ result.weighted_scores[k] }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+        </div>
+      {% else %}
+        <!-- Placeholder / Information Card -->
+        <div class="glass-card h-100 d-flex flex-column justify-content-center align-items-center text-center p-5">
+          <div class="portal-icon portal-water-icon mb-3" style="width: 80px; height: 80px; font-size: 2.2rem;">
+            <i class="fa-solid fa-droplet"></i>
+          </div>
+          <h4 class="fw-bold text-white mb-2">Awaiting Water Parameters</h4>
+          <p class="text-muted" style="max-width: 380px; font-size: 0.9rem;">
+            Enter the measured chemical and physical water indicators in the form or click a preset to calculate the WQI and evaluate drinkability.
+          </p>
+          <div class="p-3 rounded text-start w-100 mt-3" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color);">
+            <div class="text-dim text-uppercase mb-2" style="font-size: 0.72rem; letter-spacing: 0.05em;">WQI Category Reference (Brown et al.)</div>
+            <div class="d-flex flex-wrap gap-1">
+              <span class="badge-cat badge-excellent">0 - 25 Excellent</span>
+              <span class="badge-cat badge-good">26 - 50 Good</span>
+              <span class="badge-cat badge-poor">51 - 75 Poor</span>
+              <span class="badge-cat badge-very-poor">76 - 100 Very Poor</span>
+              <span class="badge-cat badge-unsuitable">&gt; 100 Unsuitable</span>
+            </div>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+  function fillWaterPreset(type) {
+    if (type === 'pristine') {
+      document.getElementById('ph').value = '7.1';
+      document.getElementById('do').value = '9.5';
+      document.getElementById('bod').value = '0.8';
+      document.getElementById('cod').value = '2.0';
+      document.getElementById('tds').value = '120.0';
+      document.getElementById('turbidity').value = '0.8';
+    } else if (type === 'tap') {
+      document.getElementById('ph').value = '7.4';
+      document.getElementById('do').value = '7.2';
+      document.getElementById('bod').value = '2.2';
+      document.getElementById('cod').value = '5.0';
+      document.getElementById('tds').value = '280.0';
+      document.getElementById('turbidity').value = '2.4';
+    } else if (type === 'polluted') {
+      document.getElementById('ph').value = '8.9';
+      document.getElementById('do').value = '2.8';
+      document.getElementById('bod').value = '8.5';
+      document.getElementById('cod').value = '24.0';
+      document.getElementById('tds').value = '750.0';
+      document.getElementById('turbidity').value = '14.0';
+    }
+  }
+</script>
+{% endblock %}

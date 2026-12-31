@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block title %}About Project | AI Based Air and Water Quality Prediction System{% endblock %}
+{% block header_title %}Project Architecture, Mathematical Foundations & Credits{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <!-- Hero / Overview Banner -->
+  <div class="glass-card mb-4 p-4 text-center">
+    <div class="badge bg-success-subtle text-success border border-success-subtle mb-2 px-3 py-1">
+      Academic Mini Project Documentation
+    </div>
+    <h3 class="fw-bold text-white mb-2">AI Based Air and Water Quality Prediction System</h3>
+    <p class="text-muted mx-auto mb-0" style="max-width: 750px; font-size: 0.95rem; line-height: 1.6;">
+      Developed for the <strong>Department of Artificial Intelligence and Data Science Engineering</strong>.
+      This project establishes an intelligent environmental software platform synthesizing physics-based index calculations
+      with ensemble Machine Learning classification to monitor, predict, and alert on air and water pollution hazards.
+    </p>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <!-- Air Quality Mathematical Foundation -->
+    <div class="col-lg-6">
+      <div class="glass-card glow-green h-100">
+        <div class="card-header-custom">
+          <h5 class="card-title-custom">
+            <i class="fa-solid fa-calculator text-success"></i>
+            Air Quality Index (AQI) Methodology
+          </h5>
+        </div>
+        <div class="card-body-custom">
+          <h6 class="text-white fw-bold">1. Piecewise Linear Breakpoint Formula</h6>
+          <p class="text-muted" style="font-size: 0.85rem;">
+            Calculated in accordance with US EPA and Central Pollution Control Board (CPCB) standards:
+          </p>
+          <div class="p-3 rounded mb-3 text-center" style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-color);">
+            <code class="text-success fs-6">
+              I = ((I_high - I_low) / (C_high - C_low)) * (C - C_low) + I_low
+            </code>
+          </div>
+          <p class="text-dim" style="font-size: 0.8rem;">
+            Where <code>C</code> is the observed pollutant concentration, <code>[C_low, C_high]</code> defines the concentration breakpoint bracket, and <code>[I_low, I_high]</code> denotes the corresponding index range.
+          </p>
+
+          <h6 class="text-white fw-bold mt-3">2. Overall Index & Dominant Pollutant</h6>
+          <p class="text-muted" style="font-size: 0.85rem;">
+            Individual sub-indices are derived for <strong>PM2.5, PM10, CO, NO2, SO2, and O3</strong>.
+            The final composite AQI equals <code>max(I_sub)</code>, with the maximum pollutant designated as the dominant environmental driver.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Water Quality Mathematical Foundation -->
+    <div class="col-lg-6">
+      <div class="glass-card glow-blue h-100">
+        <div class="card-header-custom">
+          <h5 class="card-title-custom">
+            <i class="fa-solid fa-droplet text-info"></i>
+            Water Quality Index (WQI) Methodology
+          </h5>
+        </div>
+        <div class="card-body-custom">
+          <h6 class="text-white fw-bold">1. Weighted Arithmetic Index Formulation</h6>
+          <p class="text-muted" style="font-size: 0.85rem;">
+            Formulated using Brown et al. and WHO / BIS:10500 drinking standards:
+          </p>
+          <div class="p-3 rounded mb-3 text-center" style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-color);">
+            <code class="text-info fs-6">
+              WQI = &sum; (Weight_i &times; QualityRating_i)
+            </code>
+          </div>
+          <h6 class="text-white fw-bold mt-3">2. Unit Weight Distribution (&sum;W = 1.00)</h6>
+          <div class="row g-2 text-center text-dim" style="font-size: 0.78rem;">
+            <div class="col-4 p-2 rounded" style="background: rgba(255,255,255,0.02);">pH: <strong>0.15</strong></div>
+            <div class="col-4 p-2 rounded" style="background: rgba(255,255,255,0.02);">DO: <strong>0.20</strong></div>
+            <div class="col-4 p-2 rounded" style="background: rgba(255,255,255,0.02);">BOD: <strong>0.20</strong></div>
+            <div class="col-4 p-2 rounded" style="background: rgba(255,255,255,0.02);">COD: <strong>0.15</strong></div>
+            <div class="col-4 p-2 rounded" style="background: rgba(255,255,255,0.02);">TDS: <strong>0.15</strong></div>
+            <div class="col-4 p-2 rounded" style="background: rgba(255,255,255,0.02);">Turbidity: <strong>0.15</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Machine Learning & Architecture Details -->
+  <div class="glass-card mb-4">
+    <div class="card-header-custom">
+      <h5 class="card-title-custom">
+        <i class="fa-solid fa-brain text-warning"></i>
+        Machine Learning Model Architecture
+      </h5>
+    </div>
+    <div class="card-body-custom">
+      <div class="row g-4">
+        <div class="col-md-6">
+          <h6 class="text-white fw-bold mb-2">Random Forest Ensemble Classifier</h6>
+          <p class="text-muted" style="font-size: 0.85rem; line-height: 1.6;">
+            The core predictive engine leverages <strong>Random Forest Classifiers</strong> configured with 100 decision trees and optimized node splitting criteria.
+            Ensemble bagging mitigates individual tree overfitting, handling non-linear cross-pollutant interactions with robust generalization.
+          </p>
+          <ul class="text-dim" style="font-size: 0.82rem;">
+            <li>Air Quality Model: 6 features &rarr; 6-class classification (&gt;99% validation accuracy)</li>
+            <li>Water Quality Model: 6 features &rarr; 5-class classification (&gt;91% validation accuracy)</li>
+          </ul>
+        </div>
+
+        <div class="col-md-6">
+          <h6 class="text-white fw-bold mb-2">Dual Evaluation & Validation Strategy</h6>
+          <p class="text-muted" style="font-size: 0.85rem; line-height: 1.6;">
+            Every user input is evaluated synchronously through two distinct computational pipelines:
+          </p>
+          <ol class="text-dim" style="font-size: 0.82rem;">
+            <li><strong>Deterministic Engine:</strong> Evaluates exact mathematical breakpoints according to environmental standards.</li>
+            <li><strong>Probabilistic AI Model:</strong> Computes category predictions and output class likelihood percentages.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

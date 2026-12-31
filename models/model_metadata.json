@@ -1,0 +1,158 @@
+{
+  "model_type": "Random Forest Multi-Class Classifier",
+  "task": "Current Environmental Quality Category Classification (Non-Forecasting)",
+  "training_timestamp": "2026-10-28 08:59:11 UTC",
+  "sklearn_version": "1.3.0",
+  "numpy_version": "1.26.4",
+  "air_quality_model": {
+    "features": [
+      "pm25",
+      "pm10",
+      "co",
+      "no2",
+      "so2",
+      "o3"
+    ],
+    "feature_units": {
+      "pm25": "\u00b5g/m\u00b3",
+      "pm10": "\u00b5g/m\u00b3",
+      "co": "mg/m\u00b3",
+      "no2": "\u00b5g/m\u00b3",
+      "so2": "\u00b5g/m\u00b3",
+      "o3": "\u00b5g/m\u00b3"
+    },
+    "classes": [
+      "Good",
+      "Hazardous",
+      "Moderate",
+      "Unhealthy",
+      "Unhealthy for Sensitive Groups",
+      "Very Unhealthy"
+    ],
+    "test_accuracy": 1.0,
+    "test_accuracy_percentage": "100.00%",
+    "metrics": {
+      "Good": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 72.0
+      },
+      "Hazardous": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 36.0
+      },
+      "Moderate": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 79.0
+      },
+      "Unhealthy": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 58.0
+      },
+      "Unhealthy for Sensitive Groups": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 65.0
+      },
+      "Very Unhealthy": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 50.0
+      },
+      "accuracy": 1.0,
+      "macro avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 360.0
+      },
+      "weighted avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 360.0
+      }
+    }
+  },
+  "water_quality_model": {
+    "features": [
+      "ph",
+      "do",
+      "bod",
+      "cod",
+      "tds",
+      "turbidity"
+    ],
+    "feature_units": {
+      "ph": "pH units (0-14)",
+      "do": "mg/L",
+      "bod": "mg/L",
+      "cod": "mg/L",
+      "tds": "mg/L",
+      "turbidity": "NTU"
+    },
+    "classes": [
+      "Excellent",
+      "Good",
+      "Poor",
+      "Unsuitable for Drinking",
+      "Very Poor"
+    ],
+    "test_accuracy": 0.9611,
+    "test_accuracy_percentage": "96.11%",
+    "metrics": {
+      "Excellent": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 70.0
+      },
+      "Good": {
+        "precision": 0.9333333333333333,
+        "recall": 1.0,
+        "f1-score": 0.9655172413793104,
+        "support": 84.0
+      },
+      "Poor": {
+        "precision": 0.8928571428571429,
+        "recall": 0.8620689655172413,
+        "f1-score": 0.8771929824561403,
+        "support": 58.0
+      },
+      "Unsuitable for Drinking": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 106.0
+      },
+      "Very Poor": {
+        "precision": 0.9473684210526315,
+        "recall": 0.8571428571428571,
+        "f1-score": 0.9,
+        "support": 42.0
+      },
+      "accuracy": 0.9611111111111111,
+      "macro avg": {
+        "precision": 0.9547117794486215,
+        "recall": 0.9438423645320195,
+        "f1-score": 0.9485420447670903,
+        "support": 360.0
+      },
+      "weighted avg": {
+        "precision": 0.9610421888053468,
+        "recall": 0.9611111111111111,
+        "f1-score": 0.9605017812731061,
+        "support": 360.0
+      }
+    }
+  }
+}

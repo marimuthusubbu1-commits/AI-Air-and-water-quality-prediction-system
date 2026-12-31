@@ -1,0 +1,339 @@
+{% extends 'base.html' %}
+
+{% block title %}Global Environmental Monitoring | AI Air and Water Quality Prediction{% endblock %}
+{% block header_title %}Worldwide AI-Driven Environmental Monitoring System{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <div class="hero-badge">
+      <i class="fa-solid fa-earth-americas"></i>
+      <span>Department of AI & Data Science Engineering &bull; Global Environmental Intelligence</span>
+    </div>
+    <h1 class="hero-title">AI BASED AIR AND WATER QUALITY<br>PREDICTION SYSTEM</h1>
+    <p class="hero-subtitle">
+      Real-Time Atmospheric Telemetry, Predictive Water Quality & Machine Learning Worldwide
+    </p>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- GLOBAL LOCATION SEARCH & DISCOVERY -->
+  <!-- ====================================================================== -->
+  <div class="glass-card mb-5 p-4 p-md-5 glow-green mx-auto" style="max-width: 960px; box-shadow: 0 15px 45px -10px rgba(16, 185, 129, 0.25); position: relative;">
+    <div class="text-center mb-4">
+      <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 mb-2" style="font-size: 0.8rem; letter-spacing: 0.05em;">
+        <i class="fa-solid fa-satellite-dish me-1"></i> GLOBAL SATELLITE & SENSOR DISCOVERY
+      </span>
+      <h3 class="text-white fw-bold mb-1">SELECT YOUR LOCATION &bull; SEARCH WORLDWIDE</h3>
+      <p class="text-muted" style="font-size: 0.92rem;">
+        Search any city or location worldwide (e.g. <em>Chennai, London, Tokyo, New York, Dubai, Paris, Singapore</em>) for live geocoding & predictive telemetry.
+      </p>
+    </div>
+
+    <!-- Search Form with Live Dynamic Autocomplete -->
+    <form action="{{ url_for('location_analysis') }}" method="GET" id="locationSearchForm">
+      <input type="hidden" id="latInput" name="lat" value="">
+      <input type="hidden" id="lonInput" name="lon" value="">
+      <input type="hidden" id="countryInput" name="country" value="">
+      <div class="position-relative mb-3">
+        <div class="row g-2 justify-content-center">
+          <div class="col-md-8 col-12">
+            <div class="input-group input-group-lg">
+              <span class="input-group-text bg-dark border-secondary text-success">
+                <i class="fa-solid fa-magnifying-glass-location"></i>
+              </span>
+              <input type="text" class="form-control form-control-custom" id="cityInput" name="city" 
+                     placeholder="Search any city or location worldwide..." 
+                     autocomplete="off" required value="Chennai" 
+                     style="font-size: 1.1rem; padding: 0.9rem 1.1rem;">
+            </div>
+            
+            <!-- Live Autocomplete Suggestions Box -->
+            <div id="autocompleteDropdown" class="autocomplete-dropdown shadow-lg d-none" 
+                 style="position: absolute; top: 100%; left: 0; right: 0; z-index: 1050; background: rgba(11,19,32,0.98); border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; max-height: 280px; overflow-y: auto; backdrop-filter: blur(14px); margin-top: 4px;">
+            </div>
+          </div>
+
+          <div class="col-md-4 col-12">
+            <button type="submit" class="btn btn-eco-primary btn-lg w-100 h-100 d-flex align-items-center justify-content-center gap-2" style="padding: 0.9rem 1.5rem; font-size: 1.05rem;">
+              <i class="fa-solid fa-bolt"></i> ANALYZE LOCATION
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Popular Worldwide Cities Quick Selectors -->
+      <div class="mt-4 pt-3 border-top" style="border-color: var(--border-color) !important;">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+          <span class="text-dim fw-semibold" style="font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em;">
+            <i class="fa-solid fa-globe text-info me-1"></i> Featured Global Metropolises:
+          </span>
+          <span class="text-dim" style="font-size: 0.75rem;">Click any metropolis to instant-analyze</span>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+          {% for pcity in popular_cities %}
+            <button type="button" class="btn btn-sm btn-outline-custom location-pill d-flex align-items-center gap-1" 
+                    onclick="selectLocation('{{ pcity.city }}')" 
+                    style="border-radius: 50px; font-size: 0.86rem; padding: 0.38rem 0.95rem;">
+              <span>{{ pcity.flag }}</span>
+              <span>{{ pcity.city }}</span>
+            </button>
+          {% endfor %}
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Interactive World Map Overview -->
+  <div class="glass-card mb-5 p-4">
+    <div class="card-header-custom mb-3">
+      <h5 class="card-title-custom">
+        <i class="fa-solid fa-map-location-dot text-success"></i>
+        Interactive World Telemetry Map
+      </h5>
+      <span class="badge bg-success-subtle text-success">Leaflet.js + OpenStreetMap</span>
+    </div>
+    <div id="homeWorldMap" style="height: 340px; width: 100%; border-radius: 12px; background: #0b1320; border: 1px solid var(--border-color);"></div>
+  </div>
+
+  <!-- Two Main Module Cards -->
+  <div class="row g-4 mb-5">
+    <!-- Air Quality Monitoring Card -->
+    <div class="col-lg-6">
+      <div class="glass-card glow-green portal-card">
+        <div>
+          <div class="portal-icon portal-air-icon">
+            <i class="fa-solid fa-wind"></i>
+          </div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="badge bg-success-subtle text-success border border-success-subtle">
+              <i class="fa-solid fa-satellite-dish me-1"></i> REAL-TIME DATA
+            </span>
+            <span class="text-dim" style="font-size: 0.75rem;">Copernicus CAMS &bull; NOAA</span>
+          </div>
+          <h3 class="fw-bold text-white mb-2">Global Air Quality Monitoring</h3>
+          <p class="text-air-green mb-4" style="line-height: 1.6;">
+            Streams real-time atmospheric measurements for any coordinate worldwide:
+            <strong>PM2.5</strong>, <strong>PM10</strong>, <strong>CO</strong>, <strong>NO2</strong>, <strong>SO2</strong>, and <strong>O3</strong>.
+            Computes standard EPA/CPCB AQI sub-indices and runs Random Forest ML classification.
+          </p>
+
+          <div class="d-flex flex-wrap gap-2 mb-4">
+            <span class="badge bg-dark border border-secondary text-light">Copernicus CAMS API</span>
+            <span class="badge bg-dark border border-secondary text-light">EPA / CPCB Breakpoints</span>
+            <span class="badge bg-dark border border-secondary text-light">Health Alerts</span>
+            <span class="badge bg-dark border border-secondary text-light">Random Forest AI</span>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center justify-content-between pt-3 border-top" style="border-color: var(--border-color) !important;">
+          <span class="text-dim" style="font-size: 0.85rem;">Global Coverage &bull; No Sensor Limits</span>
+          <a href="{{ url_for('location_analysis', city='Chennai') }}" class="btn btn-eco-primary btn-sm">
+            Analyze Air Quality <i class="fa-solid fa-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Water Quality Monitoring Card -->
+    <div class="col-lg-6">
+      <div class="glass-card glow-blue portal-card">
+        <div>
+          <div class="portal-icon portal-water-icon">
+            <i class="fa-solid fa-droplet"></i>
+          </div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+              <i class="fa-solid fa-building-columns me-1"></i> HISTORICAL / PREDICTED
+            </span>
+            <span class="text-dim" style="font-size: 0.75rem;">Honest Availability Tracking</span>
+          </div>
+          <h3 class="fw-bold text-white mb-2">Water Quality Intelligence</h3>
+          <p class="text-muted mb-4" style="line-height: 1.6;">
+            Provides water quality analysis based on physicochemical indicators:
+            <strong>pH</strong>, <strong>Dissolved Oxygen (DO)</strong>, <strong>BOD</strong>, <strong>COD</strong>, <strong>TDS</strong>, and <strong>Turbidity</strong>.
+            Where in-situ sensors are unavailable, transparently displays historical station telemetry or ML-estimated predictions.
+          </p>
+
+          <div class="d-flex flex-wrap gap-2 mb-4">
+            <span class="badge bg-dark border border-secondary text-light">Station Verification</span>
+            <span class="badge bg-dark border border-secondary text-light">Weighted WQI Math</span>
+            <span class="badge bg-dark border border-secondary text-light">Geographic ML Estimate</span>
+            <span class="badge bg-dark border border-secondary text-light">WHO / BIS:10500</span>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center justify-content-between pt-3 border-top" style="border-color: var(--border-color) !important;">
+          <span class="text-dim" style="font-size: 0.85rem;">Transparent Availability &bull; Zero Fake Feeds</span>
+          <a href="{{ url_for('location_analysis', city='Chennai') }}" class="btn btn-ocean-primary btn-sm">
+            Analyze Water Quality <i class="fa-solid fa-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- System Workflow Section -->
+  <div class="glass-card mb-5">
+    <div class="card-header-custom">
+      <h5 class="card-title-custom">
+        <i class="fa-solid fa-diagram-project text-success"></i>
+        Global Environmental Pipeline Architecture
+      </h5>
+      <span class="badge bg-success-subtle text-success">Worldwide End-to-End Workflow</span>
+    </div>
+    <div class="card-body-custom">
+      <div class="row g-4 text-center">
+        <div class="col-md-2 col-6">
+          <div class="p-3 rounded h-100" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);">
+            <div class="text-success mb-2" style="font-size: 1.8rem;"><i class="fa-solid fa-magnifying-glass-location"></i></div>
+            <h6 class="text-white fw-bold mb-1" style="font-size: 0.9rem;">1. Global Search</h6>
+            <p class="text-muted mb-0" style="font-size: 0.75rem;">Search any worldwide city or hub</p>
+          </div>
+        </div>
+
+        <div class="col-md-2 col-6">
+          <div class="p-3 rounded h-100" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);">
+            <div class="text-info mb-2" style="font-size: 1.8rem;"><i class="fa-solid fa-satellite"></i></div>
+            <h6 class="text-white fw-bold mb-1" style="font-size: 0.9rem;">2. Geocoding</h6>
+            <p class="text-muted mb-0" style="font-size: 0.75rem;">Resolve City, Country, Lat & Lon</p>
+          </div>
+        </div>
+
+        <div class="col-md-2 col-6">
+          <div class="p-3 rounded h-100" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);">
+            <div class="text-warning mb-2" style="font-size: 1.8rem;"><i class="fa-solid fa-cloud-arrow-down"></i></div>
+            <h6 class="text-white fw-bold mb-1" style="font-size: 0.9rem;">3. Live Atmospheric</h6>
+            <p class="text-muted mb-0" style="font-size: 0.75rem;">Copernicus CAMS live telemetry</p>
+          </div>
+        </div>
+
+        <div class="col-md-2 col-6">
+          <div class="p-3 rounded h-100" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);">
+            <div class="text-primary mb-2" style="font-size: 1.8rem;"><i class="fa-solid fa-droplet-slash"></i></div>
+            <h6 class="text-white fw-bold mb-1" style="font-size: 0.9rem;">4. Water Audit</h6>
+            <p class="text-muted mb-0" style="font-size: 0.75rem;">Station check or ML prediction</p>
+          </div>
+        </div>
+
+        <div class="col-md-2 col-6">
+          <div class="p-3 rounded h-100" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);">
+            <div class="text-purple mb-2" style="font-size: 1.8rem;"><i class="fa-solid fa-brain"></i></div>
+            <h6 class="text-white fw-bold mb-1" style="font-size: 0.9rem;">5. Dual AI Models</h6>
+            <p class="text-muted mb-0" style="font-size: 0.75rem;">Random Forest classification</p>
+          </div>
+        </div>
+
+        <div class="col-md-2 col-6">
+          <div class="p-3 rounded h-100" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);">
+            <div class="text-danger mb-2" style="font-size: 1.8rem;"><i class="fa-solid fa-map-pin"></i></div>
+            <h6 class="text-white fw-bold mb-1" style="font-size: 0.9rem;">6. Leaflet & Dash</h6>
+            <p class="text-muted mb-0" style="font-size: 0.75rem;">Interactive map & charts</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/location_map.js') }}"></script>
+<script>
+  // Autocomplete functionality for worldwide cities
+  const cityInput = document.getElementById('cityInput');
+  const dropdown = document.getElementById('autocompleteDropdown');
+  let debounceTimer = null;
+
+  cityInput.addEventListener('input', function() {
+    const q = this.value.trim();
+    clearTimeout(debounceTimer);
+
+    if (q.length < 2) {
+      dropdown.classList.add('d-none');
+      dropdown.innerHTML = '';
+      return;
+    }
+
+    debounceTimer = setTimeout(() => {
+      fetch(`/api/search-locations?q=${encodeURIComponent(q)}`)
+        .then(res => res.json())
+        .then(data => {
+          if (!data || !data.length) {
+            dropdown.classList.add('d-none');
+            return;
+          }
+
+          dropdown.innerHTML = '';
+          data.forEach(item => {
+            const row = document.createElement('div');
+            row.style.padding = '9px 14px';
+            row.style.cursor = 'pointer';
+            row.style.borderBottom = '1px solid rgba(255,255,255,0.06)';
+            row.className = 'autocomplete-item';
+            row.innerHTML = `
+              <div style="display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                  <span style="font-size: 1.1rem; margin-right: 6px;">${item.flag || '🌍'}</span>
+                  <strong style="color: #FACC15; font-size: 0.95rem;">${item.city}</strong>,
+                  <span style="color: #AFC0D0; font-size: 0.85rem;">${item.country}</span>
+                </div>
+                <small style="color: #4ADE80; font-size: 0.75rem;">
+                  <i class="fa-solid fa-crosshairs me-1"></i>${Number(item.latitude).toFixed(2)}&deg;, ${Number(item.longitude).toFixed(2)}&deg;
+                </small>
+              </div>
+            `;
+            row.addEventListener('click', () => {
+              cityInput.value = item.city;
+              if (item.latitude !== undefined && item.longitude !== undefined) {
+                document.getElementById('latInput').value = item.latitude;
+                document.getElementById('lonInput').value = item.longitude;
+                document.getElementById('countryInput').value = item.country || '';
+              }
+              dropdown.classList.add('d-none');
+              document.getElementById('locationSearchForm').submit();
+            });
+            dropdown.appendChild(row);
+          });
+          dropdown.classList.remove('d-none');
+        })
+        .catch(err => console.error("Autocomplete fetch error:", err));
+    }, 250);
+  });
+
+  // Hide dropdown on outside click
+  document.addEventListener('click', function(e) {
+    if (!cityInput.contains(e.target) && !dropdown.contains(e.target)) {
+      dropdown.classList.add('d-none');
+    }
+  });
+
+  function selectLocation(cityName) {
+    cityInput.value = cityName;
+    document.getElementById('locationSearchForm').submit();
+  }
+
+  // Initialize Overview World Map with Top Cities
+  document.addEventListener('DOMContentLoaded', () => {
+    const defaultCities = [
+      { location: "Chennai", country: "India", latitude: 13.0827, longitude: 80.2707 },
+      { location: "London", country: "United Kingdom", latitude: 51.5074, longitude: -0.1278 },
+      { location: "Tokyo", country: "Japan", latitude: 35.6895, longitude: 139.6917 },
+      { location: "New York", country: "United States", latitude: 40.7128, longitude: -74.0060 },
+      { location: "Dubai", country: "United Arab Emirates", latitude: 25.2048, longitude: 55.2708 },
+      { location: "Paris", country: "France", latitude: 48.8566, longitude: 2.3522 },
+      { location: "Singapore", country: "Singapore", latitude: 1.3521, longitude: 103.8198 },
+      { location: "Sydney", country: "Australia", latitude: -33.8688, longitude: 151.2093 },
+      { location: "Toronto", country: "Canada", latitude: 43.6532, longitude: -79.3832 }
+    ];
+    initMultiLocationWorldMap('homeWorldMap', defaultCities);
+  });
+</script>
+<style>
+  .autocomplete-item:hover {
+    background: rgba(16, 185, 129, 0.15) !important;
+  }
+</style>
+{% endblock %}

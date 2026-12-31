@@ -1,0 +1,536 @@
+{% extends 'base.html' %}
+
+{% block title %}Location Analysis | {{ city_info.name }}, {{ city_info.country }} - AI Environmental System{% endblock %}
+{% block header_title %}Global Environmental Intelligence: {{ city_info.flag }} {{ city_info.name }}, {{ city_info.country }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+
+  <!-- Location Header Banner -->
+  <div class="glass-card mb-4 p-4 glow-green">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+            <i class="fa-solid fa-satellite-dish me-1"></i> Live Global Node
+          </span>
+          <span class="text-dim" style="font-size: 0.8rem;">
+            Station: LOC-{{ city_info.country_code }}-{{ city_info.name[:3]|upper }}-{{ air_record_id }}
+          </span>
+        </div>
+        <h2 class="text-white fw-bold mb-1 d-flex align-items-center gap-2 flex-wrap">
+          <span style="font-size: 1.8rem;">{{ city_info.flag }}</span>
+          <span><span style="color: #FACC15;">{{ city_info.name }}</span>, <span style="color: #AFC0D0;">{{ city_info.country }}</span></span>
+        </h2>
+        <div class="d-flex flex-wrap gap-3 mt-2" style="font-size: 0.85rem; color: #AFC0D0;">
+          <span><i class="fa-solid fa-location-crosshairs me-1 text-info"></i><strong style="color: #D9E2EC;">Latitude:</strong> <span style="color: #FACC15; font-weight: 600;">{{ "%.4f"|format(city_info.latitude) }}&deg; N</span></span>
+          <span><i class="fa-solid fa-location-crosshairs me-1 text-info"></i><strong style="color: #D9E2EC;">Longitude:</strong> <span style="color: #FACC15; font-weight: 600;">{{ "%.4f"|format(city_info.longitude) }}&deg; E</span></span>
+          <span><i class="fa-regular fa-clock me-1 text-warning"></i><strong style="color: #D9E2EC;">Telemetry Timestamp:</strong> <span style="color: #D9E2EC;">{{ timestamp }}</span></span>
+        </div>
+      </div>
+
+      <!-- Change Location Quick Selector -->
+      <div class="d-flex flex-column gap-2" style="min-width: 260px;">
+        <label class="text-dim mb-0" style="font-size: 0.78rem;">Switch Global City:</label>
+        <form action="{{ url_for('location_analysis') }}" method="GET" class="d-flex gap-2">
+          <select name="city" class="form-select form-select-custom py-1 px-2" style="font-size: 0.85rem;" onchange="this.form.submit()">
+            {% for c in popular_cities %}
+              <option value="{{ c.city }}" {% if c.city|lower == city_info.name|lower %}selected{% endif %}>
+                {{ c.flag }} {{ c.city }}, {{ c.country }}
+              </option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-sm btn-eco-primary" title="Refresh Location Telemetry">
+            <i class="fa-solid fa-arrows-rotate"></i>
+          </button>
+        </form>
+        <a href="{{ url_for('dashboard', location=city_info.name) }}" class="btn btn-sm btn-outline-custom mt-1 text-center">
+          <i class="fa-solid fa-chart-line me-1"></i> View Global Dashboard
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Leaflet World Map Container -->
+  <div class="glass-card mb-4 p-3">
+    <div class="d-flex justify-content-between align-items-center mb-2 px-1">
+      <h6 class="text-white fw-bold mb-0">
+        <i class="fa-solid fa-map-pin text-success me-2"></i>
+        Geographic Telemetry Map &bull; {{ city_info.flag }} <span style="color: #FACC15;">{{ city_info.name }}</span>
+      </h6>
+      <span class="badge bg-dark border border-secondary" style="font-size: 0.72rem; color: #AFC0D0;">
+        Coordinates: <strong style="color: #FACC15;">{{ "%.4f"|format(city_info.latitude) }}&deg;, {{ "%.4f"|format(city_info.longitude) }}&deg;</strong>
+      </span>
+    </div>
+    {% include 'location_map.html' %}
+  </div>
+
+  <!-- Dual Cards Grid: Air Quality & Water Quality -->
+  <div class="row g-4 mb-4">
+
+    <!-- ====================================================================== -->
+    <!-- AIR QUALITY CARD (MODELLED ATMOSPHERIC TELEMETRY) -->
+    <!-- ====================================================================== -->
+    <div class="col-lg-6">
+      <div class="glass-card glow-green h-100">
+        <div class="card-header-custom">
+          <div>
+            <h5 class="card-title-custom mb-1">
+              <i class="fa-solid fa-wind text-success"></i>
+              Air Quality Analysis (AQI)
+            </h5>
+            <div class="d-flex align-items-center gap-2">
+              <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.72rem;">
+                <i class="fa-solid fa-satellite-dish me-1"></i> MODELLED TELEMETRY
+              </span>
+              <span class="text-dim" style="font-size: 0.7rem;">{{ air_source }}</span>
+            </div>
+          </div>
+          {% if air_result and air_result.is_valid %}
+          <span class="badge-cat" style="background: rgba(255,255,255,0.08); color: {{ air_result.color }}; border: 1px solid {{ air_result.color }};">
+            <i class="fa-solid fa-shield-halved"></i> {{ air_result.category }}
+          </span>
+          {% else %}
+          <span class="badge bg-secondary" style="font-size: 0.72rem;">Unavailable</span>
+          {% endif %}
+        </div>
+
+        <div class="card-body-custom">
+          {% if air_result and air_result.is_valid and air_params %}
+          <!-- Alert Banner -->
+          {% if air_result.alert.is_alert %}
+            <div class="alert-card-custom alert-{{ air_result.alert.level }}-custom mb-3 py-2 px-3">
+              <div class="fs-4"><i class="fa-solid fa-triangle-exclamation"></i></div>
+              <div>
+                <h6 class="fw-bold mb-0" style="font-size: 0.9rem;">{{ air_result.alert.title }}</h6>
+                <p class="mb-0" style="font-size: 0.82rem;">{{ air_result.alert.message }}</p>
+              </div>
+            </div>
+          {% else %}
+            <div class="alert-card-custom alert-success-custom mb-3 py-2 px-3">
+              <div class="fs-4"><i class="fa-solid fa-circle-check"></i></div>
+              <div>
+                <h6 class="fw-bold mb-0" style="font-size: 0.9rem;">Air Quality Acceptable</h6>
+                <p class="mb-0" style="font-size: 0.82rem;">Pollution concentrations comply with baseline thresholds.</p>
+              </div>
+            </div>
+          {% endif %}
+
+          <!-- Score & AI Prediction -->
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <div class="score-display-box p-3" style="border-color: {{ air_result.color }} !important;">
+                <div class="score-num" style="font-size: 3.2rem; background: none; -webkit-text-fill-color: {{ air_result.color }};">
+                  {{ air_result.aqi }}
+                </div>
+                <div class="score-label" style="font-size: 0.8rem;">Calculated AQI Score</div>
+                <small class="text-dim d-block mt-1">US EPA Standard (40 CFR Part 58)</small>
+              </div>
+            </div>
+
+            <div class="col-sm-6">
+              <div class="h-100 p-3 rounded d-flex flex-column justify-content-between" style="background: rgba(11,19,32,0.6); border: 1px solid var(--border-color);">
+                <div>
+                  <span class="text-dim text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.05em;">AI Random Forest</span>
+                  <h6 class="text-white fw-bold mt-1 mb-1">Quality Classification</h6>
+                  <div class="text-info fw-bold fs-6">{{ air_ml.prediction }}</div>
+                  {% if air_ml and air_ml.confidence is not none and 0 <= air_ml.confidence <= 100 %}
+                    <div class="text-muted" style="font-size: 0.8rem;">Confidence: <strong class="text-light">{{ air_ml.confidence }}%</strong></div>
+                  {% else %}
+                    <div class="text-muted" style="font-size: 0.8rem;">Confidence: <span class="text-dim">Not available</span></div>
+                  {% endif %}
+                </div>
+                <div class="pt-2 border-top mt-2" style="border-color: var(--border-color) !important;">
+                  <span class="text-dim" style="font-size: 0.72rem;">Dominant Pollutant:</span>
+                  <div class="text-warning fw-semibold" style="font-size: 0.82rem;">{{ air_result.dominant_pollutant }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recommendation Box -->
+          <div class="p-3 rounded mb-3" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color);">
+            <h6 class="text-white fw-bold mb-1" style="font-size: 0.85rem;">
+              <i class="fa-solid fa-heart-pulse text-danger me-1"></i> Health Recommendation
+            </h6>
+            <p class="text-muted mb-0" style="font-size: 0.82rem; line-height: 1.5;">
+              {{ air_result.recommendation }}
+            </p>
+          </div>
+
+          <!-- Pollutant Details Grid -->
+          <h6 class="text-muted text-uppercase mb-2" style="font-size: 0.75rem; letter-spacing: 0.05em;">
+            Atmospheric Telemetry (Copernicus CAMS &bull; {{ air_timestamp }})
+          </h6>
+          <div class="row g-2">
+            <div class="col-4">
+              <div class="p-2 rounded text-center" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);">
+                <span class="text-dim d-block" style="font-size: 0.7rem;">PM2.5</span>
+                <strong class="text-white fs-6">{{ air_params.pm25 }}</strong>
+                <span class="text-dim d-block" style="font-size: 0.65rem;">&micro;g/m&sup3;</span>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-2 rounded text-center" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);">
+                <span class="text-dim d-block" style="font-size: 0.7rem;">PM10</span>
+                <strong class="text-white fs-6">{{ air_params.pm10 }}</strong>
+                <span class="text-dim d-block" style="font-size: 0.65rem;">&micro;g/m&sup3;</span>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-2 rounded text-center" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);">
+                <span class="text-dim d-block" style="font-size: 0.7rem;">CO</span>
+                <strong class="text-white fs-6">{{ air_params.co }}</strong>
+                <span class="text-dim d-block" style="font-size: 0.65rem;">mg/m&sup3;</span>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-2 rounded text-center" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);">
+                <span class="text-dim d-block" style="font-size: 0.7rem;">NO2</span>
+                <strong class="text-white fs-6">{{ air_params.no2 }}</strong>
+                <span class="text-dim d-block" style="font-size: 0.65rem;">&micro;g/m&sup3;</span>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-2 rounded text-center" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);">
+                <span class="text-dim d-block" style="font-size: 0.7rem;">SO2</span>
+                <strong class="text-white fs-6">{{ air_params.so2 }}</strong>
+                <span class="text-dim d-block" style="font-size: 0.65rem;">&micro;g/m&sup3;</span>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-2 rounded text-center" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);">
+                <span class="text-dim d-block" style="font-size: 0.7rem;">O3</span>
+                <strong class="text-white fs-6">{{ air_params.o3 }}</strong>
+                <span class="text-dim d-block" style="font-size: 0.65rem;">&micro;g/m&sup3;</span>
+              </div>
+            </div>
+          </div>
+          {% else %}
+          <div class="alert-card-custom alert-warning-custom mb-3 py-3 px-3">
+            <div class="fs-4 text-warning"><i class="fa-solid fa-circle-exclamation"></i></div>
+            <div>
+              <h6 class="fw-bold mb-1 text-white">Air Quality Telemetry Unavailable</h6>
+              <p class="mb-0" style="font-size: 0.82rem; color: #D9E2EC;">
+                Atmospheric telemetry from Copernicus CAMS / Open-Meteo API is currently unavailable for these coordinates.
+              </p>
+            </div>
+          </div>
+          <p class="text-muted mb-3" style="font-size: 0.82rem;">
+            Missing API data is never replaced with random or invented measurements. You can evaluate custom pollutant parameters manually.
+          </p>
+          <a href="{{ url_for('air_quality', city=city_info.name) }}" class="btn btn-sm btn-outline-custom">
+            <i class="fa-solid fa-sliders me-1"></i> Manual Air Pollutant Evaluation
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================== -->
+    <!-- WATER QUALITY CARD (VERIFIED STATION OBSERVATIONS OR TRANSPARENT NOTICE) -->
+    <!-- ====================================================================== -->
+    <div class="col-lg-6">
+      <div class="glass-card glow-blue h-100">
+        <div class="card-header-custom">
+          <div>
+            <h5 class="card-title-custom mb-1">
+              <i class="fa-solid fa-droplet text-info"></i>
+              Water Quality Analysis (WQI)
+            </h5>
+            <div class="d-flex align-items-center gap-2">
+              {% if water_info.available %}
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 0.72rem;">
+                  <i class="fa-solid fa-building-columns me-1"></i> Verified Station Observation
+                </span>
+                <span class="text-dim" style="font-size: 0.7rem;">{{ water_info.water_body }}</span>
+              {% else %}
+                <span class="badge bg-secondary text-light border border-secondary" style="font-size: 0.72rem;">
+                  <i class="fa-solid fa-circle-info me-1"></i> No In-Situ Station
+                </span>
+              {% endif %}
+            </div>
+          </div>
+          {% if water_info.available and water_result and water_result.is_valid %}
+          <span class="badge-cat" style="background: rgba(255,255,255,0.08); color: {{ water_result.color }}; border: 1px solid {{ water_result.color }};">
+            <i class="fa-solid fa-water"></i> {{ water_result.category }}
+          </span>
+          {% else %}
+          <span class="badge bg-secondary" style="font-size: 0.72rem;">Unavailable</span>
+          {% endif %}
+        </div>
+
+        <div class="card-body-custom">
+          {% if water_info.available and water_params and water_result and water_result.is_valid %}
+          <!-- Notice Banner -->
+          <div class="alert-card-custom alert-info-custom mb-3 py-2 px-3">
+            <div class="fs-4 text-info"><i class="fa-solid fa-circle-info"></i></div>
+            <div>
+              <h6 class="fw-bold mb-0 text-white" style="font-size: 0.88rem;">{{ water_info.agency }} &bull; Station {{ water_info.station_id }}</h6>
+              <p class="mb-0" style="font-size: 0.8rem; color: #D9E2EC;">
+                Source: <em>{{ water_info.sampling_date }}</em>. In-situ monitoring in {{ water_info.water_body }}.
+                {% if water_info.station_distance_km is not none %}
+                  <span class="badge bg-dark border border-secondary text-info ms-1" style="font-size: 0.72rem;">
+                    <i class="fa-solid fa-ruler me-1"></i>{{ water_info.station_distance_km }} km from site
+                  </span>
+                {% endif %}
+              </p>
+            </div>
+          </div>
+
+          <!-- Score & AI Classification -->
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <div class="score-display-box p-3" style="border-color: {{ water_result.color }} !important;">
+                <div class="score-num" style="font-size: 3.2rem; background: none; -webkit-text-fill-color: {{ water_result.color }};">
+                  {{ water_result.wqi }}
+                </div>
+                <div class="score-label" style="font-size: 0.8rem;">Water Quality Index (WQI)</div>
+                <small class="text-dim d-block mt-1">Weighted Arithmetic Method (Brown et al.)</small>
+              </div>
+            </div>
+
+            <div class="col-sm-6">
+              <div class="h-100 p-3 rounded d-flex flex-column justify-content-between" style="background: rgba(11,19,32,0.6); border: 1px solid var(--border-color);">
+                <div>
+                  <span class="text-dim text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.05em;">AI Random Forest</span>
+                  <h6 class="text-white fw-bold mt-1 mb-1">Quality Classification</h6>
+                  <div class="text-info fw-bold fs-6">{{ water_ml.prediction }}</div>
+                  {% if water_ml and water_ml.confidence is not none and 0 <= water_ml.confidence <= 100 %}
+                    <div class="text-muted" style="font-size: 0.8rem;">Confidence: <strong class="text-light">{{ water_ml.confidence }}%</strong></div>
+                  {% else %}
+                    <div class="text-muted" style="font-size: 0.8rem;">Confidence: <span class="text-dim">Not available</span></div>
+                  {% endif %}
+                </div>
+                <div class="pt-2 border-top mt-2" style="border-color: var(--border-color) !important;">
+                  <span class="text-dim" style="font-size: 0.72rem;">Data Classification:</span>
+                  <div class="text-light fw-semibold" style="font-size: 0.82rem;">
+                    {{ water_info.label }}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recommendation Box -->
+          <div class="p-3 rounded mb-3" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color);">
+            <h6 class="text-white fw-bold mb-1" style="font-size: 0.85rem;">
+              <i class="fa-solid fa-faucet-drip text-info me-1"></i> Water Safety Recommendation
+            </h6>
+            <p class="text-muted mb-0" style="font-size: 0.82rem; line-height: 1.5;">
+              {{ water_result.recommendation }}
+            </p>
+          </div>
+
+          <!-- Water Parameters Grid -->
+          <h6 class="text-muted text-uppercase mb-2" style="font-size: 0.75rem; letter-spacing: 0.05em;">
+            Measured Hydrological Parameters ({{ water_info.station_name }})
+          </h6>
+          <div class="row g-2">
+            <div class="col-4">
+              <div class="p-2 rounded text-center" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);">
+                <span class="text-dim d-block" style="font-size: 0.7rem;">pH Level</span>
+                <strong class="text-white fs-6">{{ water_params.ph }}</strong>
+                <span class="text-dim d-block" style="font-size: 0.65rem;">Scale 0-14</span>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-2 rounded text-center" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);">
+                <span class="text-dim d-block" style="font-size: 0.7rem;">DO</span>
+                <strong class="text-white fs-6">{{ water_params.do }}</strong>
+                <span class="text-dim d-block" style="font-size: 0.65rem;">mg/L</span>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-2 rounded text-center" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);">
+                <span class="text-dim d-block" style="font-size: 0.7rem;">BOD</span>
+                <strong class="text-white fs-6">{{ water_params.bod }}</strong>
+                <span class="text-dim d-block" style="font-size: 0.65rem;">mg/L</span>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-2 rounded text-center" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);">
+                <span class="text-dim d-block" style="font-size: 0.7rem;">COD</span>
+                <strong class="text-white fs-6">{{ water_params.cod }}</strong>
+                <span class="text-dim d-block" style="font-size: 0.65rem;">mg/L</span>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-2 rounded text-center" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);">
+                <span class="text-dim d-block" style="font-size: 0.7rem;">TDS</span>
+                <strong class="text-white fs-6">{{ water_params.tds }}</strong>
+                <span class="text-dim d-block" style="font-size: 0.65rem;">mg/L</span>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-2 rounded text-center" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);">
+                <span class="text-dim d-block" style="font-size: 0.7rem;">Turbidity</span>
+                <strong class="text-white fs-6">{{ water_params.turbidity }}</strong>
+                <span class="text-dim d-block" style="font-size: 0.65rem;">NTU</span>
+              </div>
+            </div>
+          </div>
+
+          {% else %}
+          <!-- Unmonitored Location Notice -->
+          <div class="alert-card-custom alert-warning-custom mb-3 py-3 px-3">
+            <div class="fs-3 text-warning"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <div>
+              <h6 class="fw-bold mb-1 text-white">No verified water-quality measurement available</h6>
+              <p class="mb-0" style="font-size: 0.82rem; color: #D9E2EC;">
+                {{ water_info.availability_message }}
+              </p>
+            </div>
+          </div>
+
+          <div class="p-3 rounded mb-3" style="background: rgba(11,19,32,0.6); border: 1px solid var(--border-color);">
+            <span class="text-dim text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.05em;">Scientific Accuracy Notice</span>
+            <p class="text-muted mb-2 mt-1" style="font-size: 0.82rem; line-height: 1.5;">
+              Air-quality satellite and atmospheric chemistry APIs do not monitor aquatic parameters (pH, DO, BOD, COD, TDS, Turbidity). To ensure complete scientific reliability, this system never fabricates or hallucinates water measurements.
+            </p>
+            <a href="{{ url_for('water_quality', city=city_info.name) }}" class="btn btn-sm btn-outline-custom">
+              <i class="fa-solid fa-vial-circle-check me-1"></i> Enter Laboratory Test Data Manually
+            </a>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Multi-Parameter Bar Breakdown Chart -->
+  <div class="glass-card mb-4">
+    <div class="card-header-custom">
+      <h6 class="card-title-custom">
+        <i class="fa-solid fa-chart-column text-info"></i>
+        Normalized Environmental Impact Comparison for {{ city_info.name }}, {{ city_info.country }}
+      </h6>
+      <span class="badge bg-dark border border-secondary text-dim">Telemetry Breakdown</span>
+    </div>
+    <div class="card-body-custom">
+      <div style="height: 280px; position: relative;">
+        <canvas id="locationParamChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/location_map.js') }}"></script>
+<script>
+  // Initialize Leaflet Map for current city
+  document.addEventListener('DOMContentLoaded', () => {
+    initLocationMap('interactiveMap', {{ city_info.latitude }}, {{ city_info.longitude }}, 11, {
+      city: "{{ city_info.name }}",
+      country: "{{ city_info.country }}",
+      flag: "{{ city_info.flag }}",
+      aqi: {{ air_result.aqi if (air_result and air_result.is_valid) else 'null' }},
+      aqi_category: "{{ air_result.category if (air_result and air_result.is_valid) else 'Unavailable' }}",
+      aqi_color: "{{ air_result.color if (air_result and air_result.is_valid) else '#94a3b8' }}",
+      wqi: {{ water_result.wqi if (water_result and water_result.is_valid) else 'null' }},
+      wqi_category: "{{ water_result.category if (water_result and water_result.is_valid) else 'Unavailable' }}",
+      wqi_color: "{{ water_result.color if (water_result and water_result.is_valid) else '#94a3b8' }}",
+      station: {% if water_info and water_info.available and water_info.station_latitude %}{
+        name: "{{ water_info.station_name }}",
+        agency: "{{ water_info.agency }}",
+        water_body: "{{ water_info.water_body }}",
+        distance_km: {{ water_info.station_distance_km }},
+        lat: {{ water_info.station_latitude }},
+        lon: {{ water_info.station_longitude }}
+      }{% else %}null{% endif %},
+      air_available: {% if air_available %}true{% else %}false{% endif %},
+      water_available: {% if water_info.available %}true{% else %}false{% endif %}
+    });
+
+    // Render Normalized Comparison Chart
+    const ctx = document.getElementById('locationParamChart');
+    if (ctx) {
+      const chartLabels = [];
+      const chartData = [];
+      const chartColors = [];
+
+      {% if air_params and air_result and air_result.is_valid %}
+        chartLabels.push('PM2.5', 'PM10', 'CO (x10)', 'NO2', 'SO2', 'O3');
+        chartData.push(
+          {{ air_params.pm25 }},
+          {{ air_params.pm10 }},
+          {{ (air_params.co * 10)|round(1) }},
+          {{ air_params.no2 }},
+          {{ air_params.so2 }},
+          {{ air_params.o3 }}
+        );
+        chartColors.push(
+          'rgba(74, 222, 128, 0.75)',
+          'rgba(74, 222, 128, 0.65)',
+          'rgba(74, 222, 128, 0.55)',
+          'rgba(74, 222, 128, 0.55)',
+          'rgba(74, 222, 128, 0.45)',
+          'rgba(74, 222, 128, 0.45)'
+        );
+      {% endif %}
+
+      {% if water_params and water_result and water_result.is_valid %}
+        chartLabels.push('pH (x10)', 'DO (x10)', 'BOD (x10)', 'COD (x5)', 'TDS (/10)', 'Turbidity (x10)');
+        chartData.push(
+          {{ (water_params.ph * 10)|round(1) }},
+          {{ (water_params.do * 10)|round(1) }},
+          {{ (water_params.bod * 10)|round(1) }},
+          {{ (water_params.cod * 5)|round(1) }},
+          {{ (water_params.tds / 10)|round(1) }},
+          {{ (water_params.turbidity * 10)|round(1) }}
+        );
+        chartColors.push(
+          'rgba(56, 189, 248, 0.75)',
+          'rgba(56, 189, 248, 0.75)',
+          'rgba(56, 189, 248, 0.65)',
+          'rgba(56, 189, 248, 0.55)',
+          'rgba(56, 189, 248, 0.55)',
+          'rgba(56, 189, 248, 0.65)'
+        );
+      {% endif %}
+
+      if (chartLabels.length > 0) {
+        new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: chartLabels,
+            datasets: [{
+              label: 'Environmental Indicators for {{ city_info.name }}',
+              data: chartData,
+              backgroundColor: chartColors,
+              borderColor: '#0b1320',
+              borderWidth: 1.5,
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: 'rgba(16, 28, 46, 0.95)',
+                borderColor: 'rgba(255, 255, 255, 0.1)',
+                borderWidth: 1
+              }
+            },
+            scales: {
+              x: {
+                grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                ticks: { maxRotation: 45, minRotation: 25, color: '#AFC0D0', font: { size: 11 } }
+              },
+              y: {
+                grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                title: { display: true, text: 'Scaled Level / Concentration', color: '#AFC0D0' }
+              }
+            }
+          }
+        });
+      }
+    }
+  });
+</script>
+{% endblock %}

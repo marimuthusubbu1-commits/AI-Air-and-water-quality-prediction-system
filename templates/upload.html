@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+
+{% block title %}CSV Bulk Upload | AI Environmental System{% endblock %}
+{% block header_title %}Batch Environmental Data Processing & Classification{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="row g-4 mb-4">
+    <!-- Upload Box -->
+    <div class="col-lg-6">
+      <div class="glass-card glow-green">
+        <div class="card-header-custom">
+          <h5 class="card-title-custom">
+            <i class="fa-solid fa-cloud-arrow-up text-success"></i>
+            Upload Environmental CSV Dataset
+          </h5>
+          <span class="badge bg-success-subtle text-success">Batch Inference</span>
+        </div>
+        <div class="card-body-custom">
+          <form action="{{ url_for('upload') }}" method="POST" enctype="multipart/form-data">
+            <!-- Dataset Type Selection -->
+            <div class="mb-3">
+              <label class="form-label-custom">Select Domain / Modality</label>
+              <select class="form-select form-select-custom" name="dataset_type" id="datasetTypeSelect" required onchange="updateTemplateGuide()">
+                <option value="air">Air Quality Data (PM2.5, PM10, CO, NO2, SO2, O3)</option>
+                <option value="water">Water Quality Data (pH, DO, BOD, COD, TDS, Turbidity)</option>
+              </select>
+            </div>
+
+            <!-- File Input -->
+            <div class="mb-4">
+              <label class="form-label-custom">Select CSV File (.csv)</label>
+              <input type="file" class="form-control form-control-custom" name="file" accept=".csv" required>
+              <small class="text-dim mt-1 d-block" style="font-size: 0.78rem;">
+                Maximum file size: 5 MB. Files are processed securely in memory.
+              </small>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center pt-3 border-top" style="border-color: var(--border-color) !important;">
+              <span class="text-dim" style="font-size: 0.8rem;">Auto-calculates Index + ML Inference</span>
+              <button type="submit" class="btn btn-eco-primary">
+                <i class="fa-solid fa-gears me-1"></i> Process & Save Records
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Instructions & Sample Download Box -->
+    <div class="col-lg-6">
+      <div class="glass-card">
+        <div class="card-header-custom">
+          <h5 class="card-title-custom">
+            <i class="fa-solid fa-circle-question text-info"></i>
+            CSV Formatting Guide & Sample Templates
+          </h5>
+        </div>
+        <div class="card-body-custom">
+          <p class="text-muted" style="font-size: 0.88rem; line-height: 1.5;">
+            To process multiple readings at once, ensure your CSV header columns match either standard schema below. Case is detected automatically:
+          </p>
+
+          <div id="airGuide" class="p-3 rounded mb-3" style="background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.2);">
+            <h6 class="text-success fw-bold mb-1" style="font-size: 0.85rem;">Required Columns for Air Quality:</h6>
+            <code class="text-light d-block mb-2" style="font-size: 0.8rem;">pm25, pm10, co, no2, so2, o3</code>
+            <a href="{{ url_for('download_template', template_type='air') }}" class="btn btn-sm btn-outline-custom">
+              <i class="fa-solid fa-download me-1 text-success"></i> Download Air Quality Sample CSV
+            </a>
+          </div>
+
+          <div id="waterGuide" class="p-3 rounded" style="background: rgba(14, 165, 233, 0.05); border: 1px solid rgba(14, 165, 233, 0.2);">
+            <h6 class="text-info fw-bold mb-1" style="font-size: 0.85rem;">Required Columns for Water Quality:</h6>
+            <code class="text-light d-block mb-2" style="font-size: 0.8rem;">ph, do, bod, cod, tds, turbidity</code>
+            <a href="{{ url_for('download_template', template_type='water') }}" class="btn btn-sm btn-outline-custom">
+              <i class="fa-solid fa-download me-1 text-info"></i> Download Water Quality Sample CSV
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload Batch Processing Results Table -->
+  {% if batch_results %}
+    <div class="glass-card">
+      <div class="card-header-custom">
+        <h5 class="card-title-custom">
+          <i class="fa-solid fa-square-check text-success"></i>
+          Batch Processing Summary
+        </h5>
+        <span class="badge bg-success-subtle text-success">{{ batch_results|length }} Rows Processed & Inserted</span>
+      </div>
+      <div class="card-body-custom p-0">
+        <div class="table-custom-wrapper">
+          <table class="table-custom">
+            <thead>
+              <tr>
+                <th># Row</th>
+                {% if dataset_type == 'air' %}
+                  <th>PM2.5</th>
+                  <th>PM10</th>
+                  <th>CO</th>
+                  <th>NO2</th>
+                  <th>SO2</th>
+                  <th>O3</th>
+                  <th>Computed AQI</th>
+                  <th>Category</th>
+                  <th>ML Prediction</th>
+                {% else %}
+                  <th>pH</th>
+                  <th>DO</th>
+                  <th>BOD</th>
+                  <th>COD</th>
+                  <th>TDS</th>
+                  <th>Turbidity</th>
+                  <th>Computed WQI</th>
+                  <th>Category</th>
+                  <th>ML Prediction</th>
+                {% endif %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in batch_results %}
+                <tr>
+                  <td class="text-dim">{{ loop.index }}</td>
+                  {% if dataset_type == 'air' %}
+                    <td>{{ row.pm25 }}</td>
+                    <td>{{ row.pm10 }}</td>
+                    <td>{{ row.co }}</td>
+                    <td>{{ row.no2 }}</td>
+                    <td>{{ row.so2 }}</td>
+                    <td>{{ row.o3 }}</td>
+                    <td class="fw-bold text-white">{{ row.aqi }}</td>
+                    <td><span class="badge bg-secondary">{{ row.category }}</span></td>
+                    <td class="text-info fw-semibold">{{ row.prediction }}</td>
+                  {% else %}
+                    <td>{{ row.ph }}</td>
+                    <td>{{ row.do }}</td>
+                    <td>{{ row.bod }}</td>
+                    <td>{{ row.cod }}</td>
+                    <td>{{ row.tds }}</td>
+                    <td>{{ row.turbidity }}</td>
+                    <td class="fw-bold text-white">{{ row.wqi }}</td>
+                    <td><span class="badge bg-secondary">{{ row.category }}</span></td>
+                    <td class="text-info fw-semibold">{{ row.prediction }}</td>
+                  {% endif %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+</div>
+
+<script>
+  function updateTemplateGuide() {
+    const sel = document.getElementById('datasetTypeSelect');
+    if (!sel) return;
+    const type = sel.value;
+    const airGuide = document.getElementById('airGuide');
+    const waterGuide = document.getElementById('waterGuide');
+    if (airGuide && waterGuide) {
+      if (type === 'air') {
+        airGuide.style.border = '2px solid #10b981';
+        airGuide.style.opacity = '1';
+        waterGuide.style.border = '1px solid rgba(14, 165, 233, 0.2)';
+        waterGuide.style.opacity = '0.55';
+      } else {
+        waterGuide.style.border = '2px solid #0ea5e9';
+        waterGuide.style.opacity = '1';
+        airGuide.style.border = '1px solid rgba(16, 185, 129, 0.2)';
+        airGuide.style.opacity = '0.55';
+      }
+    }
+  }
+  document.addEventListener('DOMContentLoaded', updateTemplateGuide);
+</script>
+{% endblock %}
